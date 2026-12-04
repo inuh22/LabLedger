@@ -1,0 +1,166 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Personal Preferences</h2>
+        <p class="card-subtitle">Customize your display theme, timezone, pagination, and password.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      {% if pref_error %}
+        <div class="alert alert-error" style="margin-bottom: 14px;">{{ pref_error }}</div>
+      {% endif %}
+      <form method="post" action="/settings/preferences" class="form-grid" style="grid-template-columns: 1fr;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-field">
+          <label for="pref_full_name">Display Name</label>
+          <input id="pref_full_name" name="full_name" type="text" required maxlength="120" value="{{ current_user.full_name }}">
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="pref_theme">Interface Theme</label>
+            <select id="pref_theme" name="pref_theme">
+              <option value="dark" {% if current_user.pref_theme == 'dark' %}selected{% endif %}>Dark Console</option>
+              <option value="light" {% if current_user.pref_theme == 'light' %}selected{% endif %}>Light Console</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="pref_page_size">Rows Per Page</label>
+            <input id="pref_page_size" name="pref_page_size" type="number" min="10" max="100" value="{{ current_user.pref_page_size }}">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="pref_timezone">Timezone (IANA)</label>
+          <input id="pref_timezone" name="pref_timezone" type="text" value="{{ current_user.pref_timezone }}" placeholder="UTC, America/New_York, Asia/Singapore">
+        </div>
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 4px 0;">
+        <div class="form-field">
+          <label for="current_password">Current Password (only to change password)</label>
+          <input id="current_password" name="current_password" type="password" autocomplete="current-password">
+        </div>
+        <div class="form-field">
+          <label for="new_password">New Password (optional)</label>
+          <input id="new_password" name="new_password" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters">
+        </div>
+        <div>
+          <button type="submit" class="btn btn-primary">Save Preferences</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Personal API Tokens</h2>
+        <p class="card-subtitle">Use Bearer tokens for scripts, CI pipelines, and REST API automation.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      {% if new_api_token %}
+        <div class="alert alert-warning" style="margin-bottom: 14px; flex-direction: column; align-items: stretch;">
+          <strong>Copy your new API token now — it will not be shown again:</strong>
+          <div class="code-box">{{ new_api_token }}</div>
+        </div>
+      {% endif %}
+      {% if token_error %}
+        <div class="alert alert-error" style="margin-bottom: 14px;">{{ token_error }}</div>
+      {% endif %}
+
+      <form method="post" action="/settings/tokens" class="form-grid" style="margin-bottom: 18px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-field">
+          <label for="token_name">Token Label</label>
+          <input id="token_name" name="name" type="text" required maxlength="100" placeholder="e.g. Ansible Inventory Sync">
+        </div>
+        <div class="form-field">
+          <label for="expires_days">Expires (Days)</label>
+          <input id="expires_days" name="expires_days" type="number" min="1" max="365" value="90">
+        </div>
+        <div class="form-field full">
+          <button type="submit" class="btn btn-primary" style="width: fit-content;">Generate API Token</button>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Label</th>
+              <th>Prefix</th>
+              <th>Expires</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tok in api_tokens %}
+            <tr>
+              <td><strong>{{ tok.name }}</strong></td>
+              <td class="mono">{{ tok.token_prefix }}…</td>
+              <td class="mono text-muted">{{ tok.expires_at | format_dt(user_tz) }}</td>
+              <td class="text-right">
+                <form method="post" action="/settings/tokens/{{ tok.id }}/revoke" class="inline-form" data-confirm="Revoke API token '{{ tok.name }}'?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-sm btn-danger">Revoke</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="empty-state">No active API tokens.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% if can('settings:manage') %}
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Global Application Settings</h2>
+      <p class="card-subtitle">System-wide configuration (Administrator access only).</p>
+    </div>
+  </div>
+  <div class="card-body">
+    {% if app_error %}
+      <div class="alert alert-error" style="margin-bottom: 14px;">{{ app_error }}</div>
+    {% endif %}
+    <form method="post" action="/settings/application" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% for item in setting_rows %}
+        <div class="form-field">
+          <label for="setting_{{ item.key }}">{{ item.label }}</label>
+          {% if item.value_type == 'bool' %}
+            <select id="setting_{{ item.key }}" name="{{ item.key }}">
+              <option value="true" {% if item.value == 'true' %}selected{% endif %}>Enabled</option>
+              <option value="false" {% if item.value != 'true' %}selected{% endif %}>Disabled</option>
+            </select>
+          {% elif item.key == 'default_registration_role' %}
+            <select id="setting_{{ item.key }}" name="{{ item.key }}">
+              <option value="viewer" {% if item.value == 'viewer' %}selected{% endif %}>Viewer</option>
+              <option value="operator" {% if item.value == 'operator' %}selected{% endif %}>Operator</option>
+            </select>
+          {% elif item.value_type == 'int' %}
+            <input id="setting_{{ item.key }}" name="{{ item.key }}" type="number" value="{{ item.value }}">
+          {% else %}
+            <input id="setting_{{ item.key }}" name="{{ item.key }}" type="text" value="{{ item.value }}">
+          {% endif %}
+          {% if item.description %}
+            <span class="help-text">{{ item.description }}</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <div class="form-field full">
+        <button type="submit" class="btn btn-primary" style="width: fit-content;">Save Application Settings</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

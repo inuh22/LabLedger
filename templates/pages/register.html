@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Account — {{ site_name | default('LabLedger') }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+</head>
+<body>
+  <main class="auth-shell">
+    <section class="auth-card">
+      <div class="auth-header">
+        <div class="actions-row">
+          <span class="brand-mark" aria-hidden="true">LL</span>
+          <div>
+            <strong>{{ site_name | default('LabLedger') }}</strong>
+            <div class="user-meta">{{ organization_name | default('Infrastructure Operations') }}</div>
+          </div>
+        </div>
+        <h1>Create an account</h1>
+        <p>
+          {% if is_first_user %}
+            No users exist yet. This initial account will be granted Administrator privileges.
+          {% else %}
+            Register for access to the infrastructure inventory and incident console.
+          {% endif %}
+        </p>
+      </div>
+
+      {% if error %}
+        <div class="alert alert-error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="/register" class="form-grid" style="grid-template-columns: 1fr;">
+        <div class="form-field">
+          <label for="full_name">Full Name</label>
+          <input id="full_name" name="full_name" type="text" required maxlength="120" value="{{ form_values.full_name | default('') }}" placeholder="Alex Morgan">
+        </div>
+        <div class="form-field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" required minlength="3" maxlength="64" autocomplete="username" value="{{ form_values.username | default('') }}" placeholder="alex.morgan">
+        </div>
+        <div class="form-field">
+          <label for="email">Email Address</label>
+          <input id="email" name="email" type="email" required maxlength="255" autocomplete="email" value="{{ form_values.email | default('') }}" placeholder="alex@lab.local">
+        </div>
+        <div class="form-field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required minlength="{{ min_password_length | default(12) }}" autocomplete="new-password" placeholder="At least {{ min_password_length | default(12) }} characters">
+          <span class="help-text">Use a passphrase of at least {{ min_password_length | default(12) }} characters (spaces &amp; Unicode supported).</span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+
+      <div class="auth-footer">
+        Already have an account? <a href="/login">Sign in</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
