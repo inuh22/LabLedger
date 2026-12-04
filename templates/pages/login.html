@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In — {{ site_name | default('LabLedger') }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+</head>
+<body>
+  <main class="auth-shell">
+    <section class="auth-card">
+      <div class="auth-header">
+        <div class="actions-row">
+          <span class="brand-mark" aria-hidden="true">LL</span>
+          <div>
+            <strong>{{ site_name | default('LabLedger') }}</strong>
+            <div class="user-meta">{{ organization_name | default('Infrastructure Operations') }}</div>
+          </div>
+        </div>
+        <h1>Sign in to console</h1>
+        <p>Enter your username or email and password to manage infrastructure and incidents.</p>
+      </div>
+
+      {% if error %}
+        <div class="alert alert-error" role="alert">{{ error }}</div>
+      {% endif %}
+      {% if flash %}
+        <div class="alert alert-{{ flash_type | default('info') }}" role="status">{{ flash }}</div>
+      {% endif %}
+
+      <form method="post" action="/login" class="form-grid" style="grid-template-columns: 1fr;">
+        <input type="hidden" name="next" value="{{ next_url | default('/') }}">
+        <div class="form-field">
+          <label for="identifier">Username or Email</label>
+          <input id="identifier" name="identifier" type="text" required autocomplete="username" value="{{ identifier | default('') }}" placeholder="admin or admin@lab.local">
+        </div>
+        <div class="form-field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      {% if allow_self_registration %}
+      <div class="auth-footer">
+        Need an account? <a href="/register">Create an account</a>
+      </div>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
