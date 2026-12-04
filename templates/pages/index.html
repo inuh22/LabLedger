@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111014">
+  <meta name="description" content="Folderol — a minimal FastAPI, Jinja2, HTMX, SQLAlchemy, and Alembic starter.">
+  <title>Folderol</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+  <script src="{{ url_for('static', path='js/htmx.min.js') }}" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="nav">
+      <a class="brand" href="/">
+        <span class="mark">f.</span>
+        <span>folderol<span class="pink">.</span></span>
+      </a>
+      <a class="nav-button" href="/docs" target="_blank" rel="noopener noreferrer">API Docs <span>↗</span></a>
+    </header>
+
+    <main id="main-content">
+      {% include "fragments/home/index.html" %}
+    </main>
+
+    <footer>
+      <a class="brand" href="/">
+        <span class="mark">f.</span>
+        <span>folderol<span class="pink">.</span></span>
+      </a>
+      <p>Powered by YAAP™ — Yet Another Abstraction Problem.</p>
+      <a href="/">Home</a>
+    </footer>
+  </div>
+</body>
+</html>

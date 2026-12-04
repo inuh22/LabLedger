@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Environment, local databases & server runtime files
+.env
+*.db
+*.sqlite
+*.sqlite3
+logs/
+.folderol/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Agentics
+AGENTS.md
+.agents/
+docs/

@@ -1,0 +1,46 @@
+<section class="hero" id="index">
+  <div class="hero-copy">
+    <p class="status-pill">
+      <span class="pulse" aria-hidden="true"></span>
+      <span>FastAPI + Jinja2 + HTMX · Ready</span>
+    </p>
+    <h1>
+      Because <span class="code">main.py</span><br>
+      was getting<br>
+      <em>out of hand.</em>
+    </h1>
+    <p class="lead">
+      A minimal FastAPI starter with Jinja2, HTMX, SQLAlchemy, and Alembic —
+      just enough structure to start shipping right away.
+    </p>
+    <div class="actions">
+      <button
+        type="button"
+        class="button"
+        hx-get="/fragments/ping"
+        hx-target="#htmx-demo"
+        hx-swap="innerHTML"
+      >Ping HTMX <span>→</span></button>
+    </div>
+    <div id="htmx-demo" class="htmx-slot" aria-live="polite"></div>
+  </div>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="dots" aria-hidden="true"><b></b><b></b><b></b></div>
+      <span>folderol — terminal</span>
+    </div>
+    <div class="terminal-content">
+      <p class="comment"># scaffold a fresh project</p>
+      <p><span class="prompt">❯</span> folderol new</p>
+      <p class="success">[✓] app/main.py</p>
+      <p class="success">[✓] app/config.py</p>
+      <p class="success">[✓] app/database/</p>
+      <p class="success">[✓] app/routes/web/</p>
+      <p class="success">[✓] templates/pages/index.html</p>
+      <p class="success">[✓] static/js/htmx.min.js</p>
+      <p class="comment"># start developing</p>
+      <p><span class="prompt">❯</span> folderol serve <span class="cursor"></span></p>
+    </div>
+  </div>
+</section>
