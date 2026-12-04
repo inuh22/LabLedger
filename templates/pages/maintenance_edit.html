@@ -1,0 +1,76 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Edit Maintenance — {{ window.reference }}</h2>
+    <a href="/maintenance/{{ window.id }}" class="btn btn-sm">Back</a>
+  </div>
+  <div class="card-body">
+    {% if form_error %}
+      <div class="alert alert-error" style="margin-bottom: 14px;">{{ form_error }}</div>
+    {% endif %}
+    <form method="post" action="/maintenance/{{ window.id }}/edit" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-field full">
+        <label for="title">Maintenance Title</label>
+        <input id="title" name="title" type="text" required maxlength="200" value="{{ window.title }}">
+      </div>
+      <div class="form-field">
+        <label for="start_time">Start Time ({{ user_tz }})</label>
+        <input id="start_time" name="start_time" type="datetime-local" required value="{{ window.start_time | format_dt(user_tz, '%Y-%m-%dT%H:%M') }}">
+      </div>
+      <div class="form-field">
+        <label for="end_time">End Time ({{ user_tz }})</label>
+        <input id="end_time" name="end_time" type="datetime-local" required value="{{ window.end_time | format_dt(user_tz, '%Y-%m-%dT%H:%M') }}">
+      </div>
+      <div class="form-field">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          {% for st in statuses %}
+            <option value="{{ st }}" {% if window.status == st %}selected{% endif %}>{{ st | humanize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="assigned_to_id">Lead Operator</label>
+        <select id="assigned_to_id" name="assigned_to_id">
+          <option value="">Unassigned</option>
+          {% for op in operators %}
+            <option value="{{ op.id }}" {% if window.assigned_to_id == op.id %}selected{% endif %}>{{ op.full_name }} (@{{ op.username }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field full">
+        <label for="description">Description</label>
+        <textarea id="description" name="description">{{ window.description | default('', true) }}</textarea>
+      </div>
+      <div class="form-field">
+        <label>Affected Assets</label>
+        <div class="checkbox-grid">
+          {% for asset in all_assets %}
+            <label class="checkbox-item">
+              <input type="checkbox" name="asset_ids" value="{{ asset.id }}" {% if asset.id in selected_asset_ids %}checked{% endif %}>
+              <span>{{ asset.name }} <small class="mono text-muted">({{ asset.hostname }})</small></span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Affected Services</label>
+        <div class="checkbox-grid">
+          {% for svc in all_services %}
+            <label class="checkbox-item">
+              <input type="checkbox" name="service_ids" value="{{ svc.id }}" {% if svc.id in selected_service_ids %}checked{% endif %}>
+              <span>{{ svc.name }} <small class="text-muted">({{ svc.environment }})</small></span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-field full actions-row">
+        <button type="submit" class="btn btn-primary">Save Maintenance Window</button>
+        <a href="/maintenance/{{ window.id }}" class="btn">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

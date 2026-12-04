@@ -1,0 +1,57 @@
+{% extends "layouts/base.html" %}
+{% block topbar_actions %}
+  {% if can('maintenance:write') %}
+    <a href="/maintenance/{{ window.id }}/edit" class="btn btn-sm btn-primary">Edit Window</a>
+  {% endif %}
+  <a href="/maintenance" class="btn btn-sm">All Maintenance</a>
+{% endblock %}
+{% block content %}
+<div class="grid-sidebar-detail">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ window.reference }} — {{ window.title }}</h2>
+        <p class="card-subtitle mono">{{ window.start_time | format_dt(user_tz) }} → {{ window.end_time | format_dt(user_tz) }} ({{ user_tz }})</p>
+      </div>
+      <span class="badge {% if window.status == 'completed' %}badge-success{% elif window.status == 'in_progress' %}badge-warning{% elif window.status == 'scheduled' %}badge-info{% else %}badge-neutral{% endif %}">
+        {{ window.status | humanize }}
+      </span>
+    </div>
+    <div class="card-body">
+      <dl class="kv-list">
+        <dt>Lead Operator</dt><dd>{{ window.assigned_to.full_name if window.assigned_to else 'Unassigned' }}</dd>
+        <dt>Scheduled By</dt><dd>{{ window.created_by.full_name if window.created_by else 'System' }}</dd>
+        <dt>Start Time</dt><dd class="mono">{{ window.start_time | format_dt(user_tz) }}</dd>
+        <dt>End Time</dt><dd class="mono">{{ window.end_time | format_dt(user_tz) }}</dd>
+        <dt>Description</dt><dd class="timeline-body">{{ window.description | default('No notes provided.', true) }}</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">Impacted Scope</h2></div>
+    <div class="card-body compact">
+      <div class="nav-label" style="padding-left: 0;">Assets ({{ window.assets | length }})</div>
+      {% if window.assets %}
+        <ul class="nav-list" style="margin-bottom: 12px;">
+          {% for a in window.assets %}
+            <li><a class="nav-link" href="/assets/{{ a.id }}"><span>{{ a.name }}</span><span class="mono text-muted">{{ a.hostname }}</span></a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted" style="margin: 0 0 12px;">No assets specified.</p>
+      {% endif %}
+      <div class="nav-label" style="padding-left: 0;">Services ({{ window.services | length }})</div>
+      {% if window.services %}
+        <ul class="nav-list">
+          {% for s in window.services %}
+            <li><a class="nav-link" href="/services/{{ s.id }}"><span>{{ s.name }}</span><span class="badge badge-neutral">{{ s.environment }}</span></a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted" style="margin: 0;">No services specified.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
