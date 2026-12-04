@@ -1,0 +1,94 @@
+{% extends "layouts/base.html" %}
+{% block topbar_actions %}
+  {% if can('locations:write') %}
+    <a href="/locations/{{ location.id }}/edit" class="btn btn-sm btn-primary">Edit Location</a>
+  {% endif %}
+  <a href="/locations" class="btn btn-sm">All Locations</a>
+{% endblock %}
+{% block content %}
+<div class="grid-sidebar-detail">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ location.name }}</h2>
+        <p class="card-subtitle">{{ location_path }}</p>
+      </div>
+      <span class="badge badge-info">{{ location.location_type | humanize }}</span>
+    </div>
+    <div class="card-body">
+      <dl class="kv-list">
+        <dt>Code</dt><dd class="mono">{{ location.code | default('—', true) }}</dd>
+        <dt>Parent</dt>
+        <dd>
+          {% if location.parent %}
+            <a href="/locations/{{ location.parent.id }}">{{ location.parent.name }} ({{ location.parent.location_type | humanize }})</a>
+          {% else %}
+            Top-Level
+          {% endif %}
+        </dd>
+        <dt>Address</dt><dd>{{ location.address | default('—', true) }}</dd>
+        <dt>Capacity Units</dt><dd class="mono">{{ location.capacity_units if location.capacity_units is not none else '—' }}</dd>
+        <dt>Description</dt><dd>{{ location.description | default('No description provided.', true) }}</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Child Locations ({{ location.children | length }})</h2>
+    </div>
+    <div class="card-body compact">
+      {% if location.children %}
+        <ul class="nav-list">
+          {% for child in location.children %}
+            <li>
+              <a class="nav-link" href="/locations/{{ child.id }}">
+                <span>{{ child.name }}</span>
+                <span class="badge badge-neutral">{{ child.location_type | humanize }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted" style="margin: 0;">No nested child locations.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Assigned Infrastructure Assets ({{ location.assets | length }})</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Asset</th>
+          <th>Type</th>
+          <th>Hostname</th>
+          <th>IP Address</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for asset in location.assets %}
+        <tr>
+          <td><a href="/assets/{{ asset.id }}"><strong>{{ asset.name }}</strong></a></td>
+          <td>{{ asset.asset_type | humanize }}</td>
+          <td class="mono">{{ asset.hostname }}</td>
+          <td class="mono">{{ asset.ip_address | default('—', true) }}</td>
+          <td>
+            <span class="badge {% if asset.status == 'active' %}badge-success{% elif asset.status in ['maintenance', 'degraded'] %}badge-warning{% elif asset.status == 'offline' %}badge-danger{% else %}badge-neutral{% endif %}">
+              {{ asset.status | humanize }}
+            </span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-state">No infrastructure assets assigned to this location.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

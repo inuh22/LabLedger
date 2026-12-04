@@ -1,0 +1,86 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Edit Asset — {{ asset.name }}</h2>
+    <a href="/assets/{{ asset.id }}" class="btn btn-sm">Back</a>
+  </div>
+  <div class="card-body">
+    {% if form_error %}
+      <div class="alert alert-error" style="margin-bottom: 14px;">{{ form_error }}</div>
+    {% endif %}
+    <form method="post" action="/assets/{{ asset.id }}/edit" class="form-grid-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-field">
+        <label for="name">Asset Name</label>
+        <input id="name" name="name" type="text" required maxlength="120" value="{{ asset.name }}">
+      </div>
+      <div class="form-field">
+        <label for="asset_type">Asset Type</label>
+        <select id="asset_type" name="asset_type">
+          {% for at in asset_types %}
+            <option value="{{ at }}" {% if asset.asset_type == at %}selected{% endif %}>{{ at | humanize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          {% for st in asset_statuses %}
+            <option value="{{ st }}" {% if asset.status == st %}selected{% endif %}>{{ st | humanize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="hostname">Hostname</label>
+        <input id="hostname" name="hostname" type="text" required maxlength="255" value="{{ asset.hostname }}">
+      </div>
+      <div class="form-field">
+        <label for="ip_address">IP Address</label>
+        <input id="ip_address" name="ip_address" type="text" maxlength="64" value="{{ asset.ip_address | default('', true) }}">
+      </div>
+      <div class="form-field">
+        <label for="operating_system">Operating System</label>
+        <input id="operating_system" name="operating_system" type="text" maxlength="120" value="{{ asset.operating_system | default('', true) }}">
+      </div>
+      <div class="form-field">
+        <label for="location_id">Location</label>
+        <select id="location_id" name="location_id">
+          <option value="">Unassigned</option>
+          {% for loc in locations %}
+            <option value="{{ loc.id }}" {% if asset.location_id == loc.id %}selected{% endif %}>{{ loc.name }} ({{ loc.location_type | humanize }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="asset_tag">Asset Tag</label>
+        <input id="asset_tag" name="asset_tag" type="text" maxlength="64" value="{{ asset.asset_tag | default('', true) }}">
+      </div>
+      <div class="form-field">
+        <label for="serial_number">Serial Number</label>
+        <input id="serial_number" name="serial_number" type="text" maxlength="120" value="{{ asset.serial_number | default('', true) }}">
+      </div>
+      <div class="form-field">
+        <label for="cpu_cores">CPU Cores</label>
+        <input id="cpu_cores" name="cpu_cores" type="number" min="0" max="4096" value="{{ asset.cpu_cores if asset.cpu_cores is not none else '' }}">
+      </div>
+      <div class="form-field">
+        <label for="memory_gb">Memory (GB)</label>
+        <input id="memory_gb" name="memory_gb" type="number" min="0" max="65536" value="{{ asset.memory_gb if asset.memory_gb is not none else '' }}">
+      </div>
+      <div class="form-field">
+        <label for="storage_gb">Storage (GB)</label>
+        <input id="storage_gb" name="storage_gb" type="number" min="0" max="10000000" value="{{ asset.storage_gb if asset.storage_gb is not none else '' }}">
+      </div>
+      <div class="form-field full">
+        <label for="description">Description</label>
+        <textarea id="description" name="description">{{ asset.description | default('', true) }}</textarea>
+      </div>
+      <div class="form-field full actions-row">
+        <button type="submit" class="btn btn-primary">Save Asset</button>
+        <a href="/assets/{{ asset.id }}" class="btn">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

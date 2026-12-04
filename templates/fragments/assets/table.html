@@ -1,0 +1,100 @@
+<div id="assets-table-region">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>
+            <a href="/assets?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by=name&sort_dir={{ 'desc' if filters.sort_by == 'name' and filters.sort_dir == 'asc' else 'asc' }}"
+               hx-get="/assets/table?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by=name&sort_dir={{ 'desc' if filters.sort_by == 'name' and filters.sort_dir == 'asc' else 'asc' }}"
+               hx-target="#assets-table-region" hx-swap="outerHTML">
+              Name {% if filters.sort_by == 'name' %}{{ '↓' if filters.sort_dir == 'desc' else '↑' }}{% endif %}
+            </a>
+          </th>
+          <th>
+            <a href="/assets?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by=asset_type&sort_dir={{ 'desc' if filters.sort_by == 'asset_type' and filters.sort_dir == 'asc' else 'asc' }}"
+               hx-get="/assets/table?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by=asset_type&sort_dir={{ 'desc' if filters.sort_by == 'asset_type' and filters.sort_dir == 'asc' else 'asc' }}"
+               hx-target="#assets-table-region" hx-swap="outerHTML">
+              Type {% if filters.sort_by == 'asset_type' %}{{ '↓' if filters.sort_dir == 'desc' else '↑' }}{% endif %}
+            </a>
+          </th>
+          <th>
+            <a href="/assets?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by=hostname&sort_dir={{ 'desc' if filters.sort_by == 'hostname' and filters.sort_dir == 'asc' else 'asc' }}"
+               hx-get="/assets/table?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by=hostname&sort_dir={{ 'desc' if filters.sort_by == 'hostname' and filters.sort_dir == 'asc' else 'asc' }}"
+               hx-target="#assets-table-region" hx-swap="outerHTML">
+              Hostname {% if filters.sort_by == 'hostname' %}{{ '↓' if filters.sort_dir == 'desc' else '↑' }}{% endif %}
+            </a>
+          </th>
+          <th>IP Address</th>
+          <th>OS</th>
+          <th>Location</th>
+          <th>
+            <a href="/assets?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by=status&sort_dir={{ 'desc' if filters.sort_by == 'status' and filters.sort_dir == 'asc' else 'asc' }}"
+               hx-get="/assets/table?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by=status&sort_dir={{ 'desc' if filters.sort_by == 'status' and filters.sort_dir == 'asc' else 'asc' }}"
+               hx-target="#assets-table-region" hx-swap="outerHTML">
+              Status {% if filters.sort_by == 'status' %}{{ '↓' if filters.sort_dir == 'desc' else '↑' }}{% endif %}
+            </a>
+          </th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for asset in assets %}
+        <tr>
+          <td>
+            <a href="/assets/{{ asset.id }}"><strong>{{ asset.name }}</strong></a>
+            {% if asset.asset_tag %}<div class="mono text-muted">{{ asset.asset_tag }}</div>{% endif %}
+          </td>
+          <td><span class="badge badge-info">{{ asset.asset_type | humanize }}</span></td>
+          <td class="mono">{{ asset.hostname }}</td>
+          <td class="mono text-muted">{{ asset.ip_address | default('—', true) }}</td>
+          <td class="text-muted">{{ asset.operating_system | default('—', true) }}</td>
+          <td>
+            {% if asset.location %}
+              <a href="/locations/{{ asset.location.id }}">{{ asset.location.name }}</a>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {% if asset.status == 'active' %}badge-success{% elif asset.status in ['maintenance', 'degraded'] %}badge-warning{% elif asset.status == 'offline' %}badge-danger{% else %}badge-neutral{% endif %}">
+              {{ asset.status | humanize }}
+            </span>
+          </td>
+          <td class="text-right">
+            <div class="actions-row" style="justify-content: flex-end;">
+              <a href="/assets/{{ asset.id }}" class="btn btn-sm">View</a>
+              {% if can('assets:write') %}
+                <a href="/assets/{{ asset.id }}/edit" class="btn btn-sm">Edit</a>
+                <form method="post" action="/assets/{{ asset.id }}/delete" class="inline-form" data-confirm="Delete asset '{{ asset.name }}'?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty-state">No infrastructure assets matched your filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <span>Showing {{ assets | length }} of {{ pagination.total }} assets (Page {{ pagination.page }} of {{ pagination.total_pages }})</span>
+    <div class="actions-row">
+      {% if pagination.page > 1 %}
+        <a class="btn btn-sm"
+           href="/assets?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by={{ filters.sort_by }}&sort_dir={{ filters.sort_dir }}&page={{ pagination.page - 1 }}"
+           hx-get="/assets/table?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by={{ filters.sort_by }}&sort_dir={{ filters.sort_dir }}&page={{ pagination.page - 1 }}"
+           hx-target="#assets-table-region" hx-swap="outerHTML">Previous</a>
+      {% endif %}
+      {% if pagination.page < pagination.total_pages %}
+        <a class="btn btn-sm"
+           href="/assets?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by={{ filters.sort_by }}&sort_dir={{ filters.sort_dir }}&page={{ pagination.page + 1 }}"
+           hx-get="/assets/table?q={{ filters.q }}&asset_type={{ filters.asset_type }}&status={{ filters.status }}&location_id={{ filters.location_id or '' }}&sort_by={{ filters.sort_by }}&sort_dir={{ filters.sort_dir }}&page={{ pagination.page + 1 }}"
+           hx-target="#assets-table-region" hx-swap="outerHTML">Next</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
