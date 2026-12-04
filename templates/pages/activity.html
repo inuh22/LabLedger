@@ -1,0 +1,85 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Activity Audit Log ({{ pagination.total }})</h2>
+      <p class="card-subtitle">Immutable operational trail across assets, services, incidents, maintenance, users, and settings.</p>
+    </div>
+  </div>
+  <form method="get" action="/activity" class="filter-bar">
+    <div class="form-field filter-search">
+      <label for="q">Search</label>
+      <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Actor, summary, resource name...">
+    </div>
+    <div class="form-field">
+      <label for="resource_type">Resource Type</label>
+      <select id="resource_type" name="resource_type">
+        <option value="">All Resources</option>
+        {% for rtype in available_resources %}
+          <option value="{{ rtype }}" {% if filters.resource_type == rtype %}selected{% endif %}>{{ rtype | humanize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="action">Action</label>
+      <select id="action" name="action">
+        <option value="">All Actions</option>
+        {% for act in available_actions %}
+          <option value="{{ act }}" {% if filters.action == act %}selected{% endif %}>{{ act }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="/activity" class="btn">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp ({{ user_tz }})</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Resource</th>
+          <th>Summary</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in activities %}
+        <tr>
+          <td class="mono text-muted">{{ log.created_at | format_dt(user_tz) }}</td>
+          <td class="mono">@{{ log.actor_username }}</td>
+          <td><span class="badge badge-info mono">{{ log.action }}</span></td>
+          <td>
+            <span class="badge badge-neutral">{{ log.resource_type }}</span>
+            {% if log.resource_name %}<div class="text-muted" style="font-size: 0.78rem; margin-top: 2px;">{{ log.resource_name }}</div>{% endif %}
+          </td>
+          <td>{{ log.summary }}</td>
+          <td class="mono text-muted">{{ log.ip_address | default('—', true) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-state">No activity events recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.total_pages > 1 %}
+  <div class="pagination">
+    <span>Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} events)</span>
+    <div class="actions-row">
+      {% if pagination.page > 1 %}
+        <a class="btn btn-sm" href="/activity?q={{ filters.q }}&resource_type={{ filters.resource_type }}&action={{ filters.action }}&page={{ pagination.page - 1 }}">Previous</a>
+      {% endif %}
+      {% if pagination.page < pagination.total_pages %}
+        <a class="btn btn-sm" href="/activity?q={{ filters.q }}&resource_type={{ filters.resource_type }}&action={{ filters.action }}&page={{ pagination.page + 1 }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
