@@ -1,0 +1,146 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+{% if can('locations:write') %}
+<section class="card">
+  <details class="panel-toggle" {% if show_create or form_error %}open{% endif %}>
+    <summary class="card-header">
+      <div>
+        <h2 class="card-title">Add Location</h2>
+        <p class="card-subtitle">Register a data center, building, room, or rack in your facility hierarchy.</p>
+      </div>
+      <span class="btn btn-sm btn-primary">+ New Location</span>
+    </summary>
+    <div class="card-body">
+      {% if form_error %}
+        <div class="alert alert-error" style="margin-bottom: 14px;">{{ form_error }}</div>
+      {% endif %}
+      <form method="post" action="/locations" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-field">
+          <label for="loc_name">Location Name</label>
+          <input id="loc_name" name="name" type="text" required maxlength="120" value="{{ form_values.name | default('') }}" placeholder="Rack A04">
+        </div>
+        <div class="form-field">
+          <label for="loc_type">Type</label>
+          <select id="loc_type" name="location_type">
+            {% for lt in location_types %}
+              <option value="{{ lt }}" {% if (form_values.location_type | default('datacenter')) == lt %}selected{% endif %}>{{ lt | humanize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="loc_code">Code (optional)</label>
+          <input id="loc_code" name="code" type="text" maxlength="64" value="{{ form_values.code | default('') }}" placeholder="DC1-RACK-A04">
+        </div>
+        <div class="form-field">
+          <label for="loc_parent">Parent Location</label>
+          <select id="loc_parent" name="parent_id">
+            <option value="">None (Top-Level)</option>
+            {% for ploc in all_locations %}
+              <option value="{{ ploc.id }}" {% if form_values.parent_id == ploc.id %}selected{% endif %}>{{ ploc.name }} ({{ ploc.location_type | humanize }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="loc_address">Address / Floor / Row</label>
+          <input id="loc_address" name="address" type="text" maxlength="255" value="{{ form_values.address | default('') }}" placeholder="100 Server Way, Row 2">
+        </div>
+        <div class="form-field">
+          <label for="loc_cap">Capacity Units (e.g. Rack U)</label>
+          <input id="loc_cap" name="capacity_units" type="number" min="1" max="10000" value="{{ form_values.capacity_units | default('') }}" placeholder="42">
+        </div>
+        <div class="form-field full">
+          <label for="loc_desc">Description</label>
+          <textarea id="loc_desc" name="description" placeholder="Power feeds, cooling zone, access notes...">{{ form_values.description | default('') }}</textarea>
+        </div>
+        <div class="form-field full">
+          <button type="submit" class="btn btn-primary" style="width: fit-content;">Create Location</button>
+        </div>
+      </form>
+    </div>
+  </details>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Physical Locations ({{ pagination.total }})</h2>
+      <p class="card-subtitle">Data centers, buildings, server rooms, and racks.</p>
+    </div>
+  </div>
+  <form method="get" action="/locations" class="filter-bar">
+    <div class="form-field filter-search">
+      <label for="q">Search</label>
+      <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Name, code, address...">
+    </div>
+    <div class="form-field">
+      <label for="location_type">Type</label>
+      <select id="location_type" name="location_type">
+        <option value="">All Types</option>
+        {% for lt in location_types %}
+          <option value="{{ lt }}" {% if filters.location_type == lt %}selected{% endif %}>{{ lt | humanize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="/locations" class="btn">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Location</th>
+          <th>Type</th>
+          <th>Code</th>
+          <th>Hierarchy Path</th>
+          <th>Assets</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loc in locations %}
+        <tr>
+          <td><a href="/locations/{{ loc.id }}"><strong>{{ loc.name }}</strong></a></td>
+          <td><span class="badge badge-info">{{ loc.location_type | humanize }}</span></td>
+          <td class="mono text-muted">{{ loc.code | default('—', true) }}</td>
+          <td class="text-muted">{{ paths.get(loc.id, loc.name) }}</td>
+          <td class="mono">{{ asset_counts.get(loc.id, 0) }}</td>
+          <td class="text-right">
+            <div class="actions-row" style="justify-content: flex-end;">
+              <a href="/locations/{{ loc.id }}" class="btn btn-sm">View</a>
+              {% if can('locations:write') %}
+                <a href="/locations/{{ loc.id }}/edit" class="btn btn-sm">Edit</a>
+                <form method="post" action="/locations/{{ loc.id }}/delete" class="inline-form" data-confirm="Delete location '{{ loc.name }}'? Assigned assets will be unlinked.">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-state">No locations registered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.total_pages > 1 %}
+  <div class="pagination">
+    <span>Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} locations)</span>
+    <div class="actions-row">
+      {% if pagination.page > 1 %}
+        <a class="btn btn-sm" href="/locations?q={{ filters.q }}&location_type={{ filters.location_type }}&page={{ pagination.page - 1 }}">Previous</a>
+      {% endif %}
+      {% if pagination.page < pagination.total_pages %}
+        <a class="btn btn-sm" href="/locations?q={{ filters.q }}&location_type={{ filters.location_type }}&page={{ pagination.page + 1 }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

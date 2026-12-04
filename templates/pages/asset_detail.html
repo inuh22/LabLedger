@@ -1,0 +1,124 @@
+{% extends "layouts/base.html" %}
+{% block topbar_actions %}
+  {% if can('assets:write') %}
+    <a href="/assets/{{ asset.id }}/edit" class="btn btn-sm btn-primary">Edit Asset</a>
+  {% endif %}
+  <a href="/assets" class="btn btn-sm">All Assets</a>
+{% endblock %}
+{% block content %}
+<div class="grid-sidebar-detail">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ asset.name }}</h2>
+        <p class="card-subtitle mono">{{ asset.hostname }} {% if asset.ip_address %}· {{ asset.ip_address }}{% endif %}</p>
+      </div>
+      <div class="actions-row">
+        <span class="badge badge-info">{{ asset.asset_type | humanize }}</span>
+        <span class="badge {% if asset.status == 'active' %}badge-success{% elif asset.status in ['maintenance', 'degraded'] %}badge-warning{% elif asset.status == 'offline' %}badge-danger{% else %}badge-neutral{% endif %}">
+          {{ asset.status | humanize }}
+        </span>
+      </div>
+    </div>
+    <div class="card-body">
+      <dl class="kv-list">
+        <dt>Asset Tag</dt><dd class="mono">{{ asset.asset_tag | default('—', true) }}</dd>
+        <dt>Hostname</dt><dd class="mono">{{ asset.hostname }}</dd>
+        <dt>IP Address</dt><dd class="mono">{{ asset.ip_address | default('—', true) }}</dd>
+        <dt>Operating System</dt><dd>{{ asset.operating_system | default('—', true) }}</dd>
+        <dt>Location</dt>
+        <dd>
+          {% if asset.location %}
+            <a href="/locations/{{ asset.location.id }}">{{ asset.location.name }} ({{ asset.location.location_type | humanize }})</a>
+          {% else %}
+            Unassigned
+          {% endif %}
+        </dd>
+        <dt>Hardware Specs</dt>
+        <dd class="mono">
+          {{ asset.cpu_cores ~ ' vCPU' if asset.cpu_cores is not none else '—' }} ·
+          {{ asset.memory_gb ~ ' GB RAM' if asset.memory_gb is not none else '—' }} ·
+          {{ asset.storage_gb ~ ' GB Storage' if asset.storage_gb is not none else '—' }}
+        </dd>
+        <dt>Serial Number</dt><dd class="mono">{{ asset.serial_number | default('—', true) }}</dd>
+        <dt>Description</dt><dd>{{ asset.description | default('No description provided.', true) }}</dd>
+        <dt>Updated</dt><dd class="mono text-muted">{{ asset.updated_at | format_dt(user_tz) }}</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Hosted Services ({{ asset.services | length }})</h2>
+    </div>
+    <div class="card-body compact">
+      {% if asset.services %}
+        <ul class="nav-list">
+          {% for svc in asset.services %}
+            <li>
+              <a class="nav-link" href="/services/{{ svc.id }}">
+                <span>{{ svc.name }}</span>
+                <span class="badge {% if svc.status == 'operational' %}badge-success{% elif svc.status in ['degraded', 'maintenance'] %}badge-warning{% else %}badge-danger{% endif %}">{{ svc.status | humanize }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted" style="margin: 0;">No hosted services associated.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Associated Incidents ({{ asset.incidents | length }})</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Ref</th><th>Title</th><th>Severity</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for inc in asset.incidents %}
+          <tr>
+            <td class="mono"><a href="/incidents/{{ inc.id }}">{{ inc.reference }}</a></td>
+            <td><a href="/incidents/{{ inc.id }}">{{ inc.title }}</a></td>
+            <td><span class="badge {% if inc.severity in ['critical', 'high'] %}badge-danger{% elif inc.severity == 'medium' %}badge-warning{% else %}badge-info{% endif %}">{{ inc.severity | humanize }}</span></td>
+            <td><span class="badge badge-neutral">{{ inc.status | humanize }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-state">No incidents linked to this asset.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Maintenance Windows ({{ asset.maintenance_windows | length }})</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Ref</th><th>Title</th><th>Window</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for mnt in asset.maintenance_windows %}
+          <tr>
+            <td class="mono"><a href="/maintenance/{{ mnt.id }}">{{ mnt.reference }}</a></td>
+            <td><a href="/maintenance/{{ mnt.id }}">{{ mnt.title }}</a></td>
+            <td class="mono text-muted">{{ mnt.start_time | format_dt(user_tz) }}</td>
+            <td><span class="badge badge-warning">{{ mnt.status | humanize }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-state">No maintenance windows scheduled for this asset.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

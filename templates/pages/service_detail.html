@@ -1,0 +1,103 @@
+{% extends "layouts/base.html" %}
+{% block topbar_actions %}
+  {% if can('services:write') %}
+    <a href="/services/{{ service.id }}/edit" class="btn btn-sm btn-primary">Edit Service</a>
+  {% endif %}
+  <a href="/services" class="btn btn-sm">All Services</a>
+{% endblock %}
+{% block content %}
+<div class="grid-sidebar-detail">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ service.name }}</h2>
+        <p class="card-subtitle mono">{{ service.slug }}</p>
+      </div>
+      <div class="actions-row">
+        <span class="badge badge-info">{{ service.environment | humanize }}</span>
+        <span class="badge {% if service.status == 'operational' %}badge-success{% elif service.status in ['degraded', 'maintenance'] %}badge-warning{% elif service.status == 'outage' %}badge-danger{% else %}badge-neutral{% endif %}">
+          {{ service.status | humanize }}
+        </span>
+      </div>
+    </div>
+    <div class="card-body">
+      <dl class="kv-list">
+        <dt>Endpoint URL</dt>
+        <dd class="mono">
+          {% if service.url %}
+            <a href="{{ service.url }}" target="_blank" rel="noopener noreferrer">{{ service.url }}</a>
+          {% else %}—{% endif %}
+        </dd>
+        <dt>Owner</dt><dd>{{ service.owner.full_name if service.owner else 'Unassigned' }}</dd>
+        <dt>Description</dt><dd>{{ service.description | default('No description provided.', true) }}</dd>
+        <dt>Updated</dt><dd class="mono text-muted">{{ service.updated_at | format_dt(user_tz) }}</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Dependency Graph</h2>
+    </div>
+    <div class="card-body compact">
+      <div class="nav-label" style="padding-left: 0;">Depends On ({{ service.dependencies | length }})</div>
+      {% if service.dependencies %}
+        <ul class="nav-list" style="margin-bottom: 14px;">
+          {% for dep in service.dependencies %}
+            <li>
+              <a class="nav-link" href="/services/{{ dep.id }}">
+                <span>{{ dep.name }}</span>
+                <span class="badge badge-neutral">{{ dep.status | humanize }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted" style="margin: 0 0 14px;">No upstream dependencies.</p>
+      {% endif %}
+
+      <div class="nav-label" style="padding-left: 0;">Depended On By ({{ service.dependents | length }})</div>
+      {% if service.dependents %}
+        <ul class="nav-list">
+          {% for child in service.dependents %}
+            <li>
+              <a class="nav-link" href="/services/{{ child.id }}">
+                <span>{{ child.name }}</span>
+                <span class="badge badge-neutral">{{ child.environment | humanize }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted" style="margin: 0;">No downstream services depend on this service.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Underlying Infrastructure Assets ({{ service.assets | length }})</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Asset</th><th>Type</th><th>Hostname</th><th>IP Address</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for asset in service.assets %}
+        <tr>
+          <td><a href="/assets/{{ asset.id }}"><strong>{{ asset.name }}</strong></a></td>
+          <td>{{ asset.asset_type | humanize }}</td>
+          <td class="mono">{{ asset.hostname }}</td>
+          <td class="mono">{{ asset.ip_address | default('—', true) }}</td>
+          <td><span class="badge {% if asset.status == 'active' %}badge-success{% elif asset.status in ['maintenance', 'degraded'] %}badge-warning{% else %}badge-danger{% endif %}">{{ asset.status | humanize }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-state">No host assets linked to this service.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

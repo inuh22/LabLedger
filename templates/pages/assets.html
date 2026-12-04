@@ -1,0 +1,146 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+{% if can('assets:write') %}
+<section class="card">
+  <details class="panel-toggle" {% if show_create or form_error %}open{% endif %}>
+    <summary class="card-header">
+      <div>
+        <h2 class="card-title">Register Infrastructure Asset</h2>
+        <p class="card-subtitle">Track servers, virtual machines, containers, routers, switches, and storage devices.</p>
+      </div>
+      <span class="btn btn-sm btn-primary">+ New Asset</span>
+    </summary>
+    <div class="card-body">
+      {% if form_error %}
+        <div class="alert alert-error" style="margin-bottom: 14px;">{{ form_error }}</div>
+      {% endif %}
+      <form method="post" action="/assets" class="form-grid-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-field">
+          <label for="a_name">Asset Name</label>
+          <input id="a_name" name="name" type="text" required maxlength="120" value="{{ form_values.name | default('') }}" placeholder="PVE Node 01">
+        </div>
+        <div class="form-field">
+          <label for="a_type">Asset Type</label>
+          <select id="a_type" name="asset_type">
+            {% for at in asset_types %}
+              <option value="{{ at }}" {% if (form_values.asset_type | default('physical_server')) == at %}selected{% endif %}>{{ at | humanize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="a_status">Status</label>
+          <select id="a_status" name="status">
+            {% for st in asset_statuses %}
+              <option value="{{ st }}" {% if (form_values.status | default('active')) == st %}selected{% endif %}>{{ st | humanize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="a_hostname">Hostname / FQDN</label>
+          <input id="a_hostname" name="hostname" type="text" required maxlength="255" value="{{ form_values.hostname | default('') }}" placeholder="pve-01.lab.internal">
+        </div>
+        <div class="form-field">
+          <label for="a_ip">IP Address (IPv4 / IPv6)</label>
+          <input id="a_ip" name="ip_address" type="text" maxlength="64" value="{{ form_values.ip_address | default('') }}" placeholder="10.20.0.10">
+        </div>
+        <div class="form-field">
+          <label for="a_os">Operating System / Firmware</label>
+          <input id="a_os" name="operating_system" type="text" maxlength="120" value="{{ form_values.operating_system | default('') }}" placeholder="Proxmox VE 8.2 / Debian 12">
+        </div>
+        <div class="form-field">
+          <label for="a_location">Location</label>
+          <select id="a_location" name="location_id">
+            <option value="">Unassigned</option>
+            {% for loc in locations %}
+              <option value="{{ loc.id }}" {% if form_values.location_id == loc.id %}selected{% endif %}>{{ loc.name }} ({{ loc.location_type | humanize }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="a_tag">Asset Tag</label>
+          <input id="a_tag" name="asset_tag" type="text" maxlength="64" value="{{ form_values.asset_tag | default('') }}" placeholder="SRV-001">
+        </div>
+        <div class="form-field">
+          <label for="a_serial">Serial Number</label>
+          <input id="a_serial" name="serial_number" type="text" maxlength="120" value="{{ form_values.serial_number | default('') }}">
+        </div>
+        <div class="form-field">
+          <label for="a_cpu">CPU Cores</label>
+          <input id="a_cpu" name="cpu_cores" type="number" min="0" max="4096" value="{{ form_values.cpu_cores if form_values.cpu_cores is not none else '' }}">
+        </div>
+        <div class="form-field">
+          <label for="a_mem">Memory (GB)</label>
+          <input id="a_mem" name="memory_gb" type="number" min="0" max="65536" value="{{ form_values.memory_gb if form_values.memory_gb is not none else '' }}">
+        </div>
+        <div class="form-field">
+          <label for="a_disk">Storage (GB)</label>
+          <input id="a_disk" name="storage_gb" type="number" min="0" max="10000000" value="{{ form_values.storage_gb if form_values.storage_gb is not none else '' }}">
+        </div>
+        <div class="form-field full">
+          <label for="a_desc">Description / Notes</label>
+          <textarea id="a_desc" name="description" placeholder="Hardware role, VLANs, IPMI details...">{{ form_values.description | default('') }}</textarea>
+        </div>
+        <div class="form-field full">
+          <button type="submit" class="btn btn-primary" style="width: fit-content;">Register Asset</button>
+        </div>
+      </form>
+    </div>
+  </details>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Infrastructure Inventory</h2>
+      <p class="card-subtitle">Live search, multi-facet filtering, column sorting, and pagination.</p>
+    </div>
+  </div>
+  <form method="get" action="/assets" class="filter-bar"
+        hx-get="/assets/table"
+        hx-target="#assets-table-region"
+        hx-swap="outerHTML"
+        hx-trigger="submit, change from:select, keyup changed delay:300ms from:#q">
+    <div class="form-field filter-search">
+      <label for="q">Search</label>
+      <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Name, hostname, IP, OS, tag...">
+    </div>
+    <div class="form-field">
+      <label for="asset_type">Type</label>
+      <select id="asset_type" name="asset_type">
+        <option value="">All Types</option>
+        {% for at in asset_types %}
+          <option value="{{ at }}" {% if filters.asset_type == at %}selected{% endif %}>{{ at | humanize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All Statuses</option>
+        {% for st in asset_statuses %}
+          <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st | humanize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="location_id">Location</label>
+      <select id="location_id" name="location_id">
+        <option value="">All Locations</option>
+        {% for loc in locations %}
+          <option value="{{ loc.id }}" {% if filters.location_id == loc.id %}selected{% endif %}>{{ loc.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <input type="hidden" name="sort_by" value="{{ filters.sort_by }}">
+    <input type="hidden" name="sort_dir" value="{{ filters.sort_dir }}">
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="/assets" class="btn">Reset</a>
+    </div>
+  </form>
+
+  {% include "fragments/assets/table.html" %}
+</section>
+{% endblock %}
