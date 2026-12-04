@@ -1,0 +1,193 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+{% if can('services:write') %}
+<section class="card">
+  <details class="panel-toggle" {% if show_create or form_error %}open{% endif %}>
+    <summary class="card-header">
+      <div>
+        <h2 class="card-title">Register Hosted Service</h2>
+        <p class="card-subtitle">Track hosted applications, endpoints, underlying infrastructure assets, and service dependencies.</p>
+      </div>
+      <span class="btn btn-sm btn-primary">+ New Service</span>
+    </summary>
+    <div class="card-body">
+      {% if form_error %}
+        <div class="alert alert-error" style="margin-bottom: 14px;">{{ form_error }}</div>
+      {% endif %}
+      <form method="post" action="/services" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-field">
+          <label for="s_name">Service Name</label>
+          <input id="s_name" name="name" type="text" required maxlength="120" value="{{ form_values.name | default('') }}" placeholder="Internal Git Forge">
+        </div>
+        <div class="form-field">
+          <label for="s_url">Service URL (http/https)</label>
+          <input id="s_url" name="url" type="url" maxlength="255" value="{{ form_values.url | default('') }}" placeholder="https://git.lab.internal">
+        </div>
+        <div class="form-field">
+          <label for="s_env">Environment</label>
+          <select id="s_env" name="environment">
+            {% for env in environments %}
+              <option value="{{ env }}" {% if (form_values.environment | default('production')) == env %}selected{% endif %}>{{ env | humanize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="s_status">Operational Status</label>
+          <select id="s_status" name="status">
+            {% for st in statuses %}
+              <option value="{{ st }}" {% if (form_values.status | default('operational')) == st %}selected{% endif %}>{{ st | humanize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="s_owner">Service Owner</label>
+          <select id="s_owner" name="owner_id">
+            <option value="">Unassigned</option>
+            {% for op in operators %}
+              <option value="{{ op.id }}" {% if form_values.owner_id == op.id %}selected{% endif %}>{{ op.full_name }} (@{{ op.username }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field full">
+          <label for="s_desc">Description</label>
+          <textarea id="s_desc" name="description" placeholder="Purpose, runbook summary, ports...">{{ form_values.description | default('') }}</textarea>
+        </div>
+        <div class="form-field">
+          <label>Hosted On Infrastructure Assets</label>
+          <div class="checkbox-grid">
+            {% for asset in all_assets %}
+              <label class="checkbox-item">
+                <input type="checkbox" name="asset_ids" value="{{ asset.id }}" {% if asset.id in (form_values.asset_ids | default([])) %}checked{% endif %}>
+                <span>{{ asset.name }} <small class="mono text-muted">({{ asset.hostname }})</small></span>
+              </label>
+            {% else %}
+              <span class="text-muted">No assets registered yet.</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Upstream Service Dependencies</label>
+          <div class="checkbox-grid">
+            {% for dep in all_services %}
+              <label class="checkbox-item">
+                <input type="checkbox" name="dependency_ids" value="{{ dep.id }}" {% if dep.id in (form_values.dependency_ids | default([])) %}checked{% endif %}>
+                <span>{{ dep.name }} <small class="text-muted">({{ dep.environment }})</small></span>
+              </label>
+            {% else %}
+              <span class="text-muted">No existing services to depend on yet.</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-field full">
+          <button type="submit" class="btn btn-primary" style="width: fit-content;">Create Service</button>
+        </div>
+      </form>
+    </div>
+  </details>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Hosted Services ({{ pagination.total }})</h2>
+      <p class="card-subtitle">Applications and platform services mapped to infrastructure assets.</p>
+    </div>
+  </div>
+  <form method="get" action="/services" class="filter-bar">
+    <div class="form-field filter-search">
+      <label for="q">Search</label>
+      <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Service name, URL, description...">
+    </div>
+    <div class="form-field">
+      <label for="environment">Environment</label>
+      <select id="environment" name="environment">
+        <option value="">All Environments</option>
+        {% for env in environments %}
+          <option value="{{ env }}" {% if filters.environment == env %}selected{% endif %}>{{ env | humanize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All Statuses</option>
+        {% for st in statuses %}
+          <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st | humanize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="/services" class="btn">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Environment</th>
+          <th>Status</th>
+          <th>URL</th>
+          <th>Host Assets</th>
+          <th>Dependencies</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for svc in services %}
+        <tr>
+          <td><a href="/services/{{ svc.id }}"><strong>{{ svc.name }}</strong></a></td>
+          <td><span class="badge badge-info">{{ svc.environment | humanize }}</span></td>
+          <td>
+            <span class="badge {% if svc.status == 'operational' %}badge-success{% elif svc.status in ['degraded', 'maintenance'] %}badge-warning{% elif svc.status == 'outage' %}badge-danger{% else %}badge-neutral{% endif %}">
+              {{ svc.status | humanize }}
+            </span>
+          </td>
+          <td class="mono">
+            {% if svc.url %}
+              <a href="{{ svc.url }}" target="_blank" rel="noopener noreferrer">{{ svc.url }}</a>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td class="mono">{{ svc.assets | length }}</td>
+          <td class="mono">{{ svc.dependencies | length }}</td>
+          <td class="text-right">
+            <div class="actions-row" style="justify-content: flex-end;">
+              <a href="/services/{{ svc.id }}" class="btn btn-sm">View</a>
+              {% if can('services:write') %}
+                <a href="/services/{{ svc.id }}/edit" class="btn btn-sm">Edit</a>
+                <form method="post" action="/services/{{ svc.id }}/delete" class="inline-form" data-confirm="Delete service '{{ svc.name }}'?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-state">No services registered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.total_pages > 1 %}
+  <div class="pagination">
+    <span>Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} services)</span>
+    <div class="actions-row">
+      {% if pagination.page > 1 %}
+        <a class="btn btn-sm" href="/services?q={{ filters.q }}&environment={{ filters.environment }}&status={{ filters.status }}&page={{ pagination.page - 1 }}">Previous</a>
+      {% endif %}
+      {% if pagination.page < pagination.total_pages %}
+        <a class="btn btn-sm" href="/services?q={{ filters.q }}&environment={{ filters.environment }}&status={{ filters.status }}&page={{ pagination.page + 1 }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

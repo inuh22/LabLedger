@@ -1,0 +1,10 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+<section class="card">
+  <div class="card-body empty-state">
+    <h2 style="margin-top: 0; color: var(--danger);">403 — Access Denied</h2>
+    <p>{{ detail | default('You do not have permission to perform this action.') }}</p>
+    <a href="/" class="btn btn-primary">Return to Dashboard</a>
+  </div>
+</section>
+{% endblock %}

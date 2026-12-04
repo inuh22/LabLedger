@@ -1,0 +1,189 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+{% if can('incidents:create') %}
+<section class="card">
+  <details class="panel-toggle" {% if show_create or form_error %}open{% endif %}>
+    <summary class="card-header">
+      <div>
+        <h2 class="card-title">Report Incident</h2>
+        <p class="card-subtitle">Log an outage, performance degradation, or hardware alert and link affected assets/services.</p>
+      </div>
+      <span class="btn btn-sm btn-primary">+ Report Incident</span>
+    </summary>
+    <div class="card-body">
+      {% if form_error %}
+        <div class="alert alert-error" style="margin-bottom: 14px;">{{ form_error }}</div>
+      {% endif %}
+      <form method="post" action="/incidents" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-field full">
+          <label for="i_title">Incident Title</label>
+          <input id="i_title" name="title" type="text" required maxlength="200" value="{{ form_values.title | default('') }}" placeholder="e.g. Core switch uplink packet loss">
+        </div>
+        <div class="form-field">
+          <label for="i_severity">Severity</label>
+          <select id="i_severity" name="severity">
+            {% for sev in severities %}
+              <option value="{{ sev }}" {% if (form_values.severity | default('medium')) == sev %}selected{% endif %}>{{ sev | humanize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="i_priority">Priority</label>
+          <select id="i_priority" name="priority">
+            {% for pri in priorities %}
+              <option value="{{ pri }}" {% if (form_values.priority | default('p3')) == pri %}selected{% endif %}>{{ pri | humanize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% if can('incidents:manage') %}
+        <div class="form-field full">
+          <label for="i_assignee">Assign to Operator (optional)</label>
+          <select id="i_assignee" name="assignee_id">
+            <option value="">Unassigned</option>
+            {% for op in operators %}
+              <option value="{{ op.id }}" {% if form_values.assignee_id == op.id %}selected{% endif %}>{{ op.full_name }} (@{{ op.username }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="form-field full">
+          <label for="i_desc">Description &amp; Symptoms</label>
+          <textarea id="i_desc" name="description" required placeholder="Observed impact, error logs, timeline...">{{ form_values.description | default('') }}</textarea>
+        </div>
+        <div class="form-field">
+          <label>Affected Infrastructure Assets</label>
+          <div class="checkbox-grid">
+            {% for asset in all_assets %}
+              <label class="checkbox-item">
+                <input type="checkbox" name="asset_ids" value="{{ asset.id }}" {% if asset.id in (form_values.asset_ids | default([])) %}checked{% endif %}>
+                <span>{{ asset.name }} <small class="mono text-muted">({{ asset.hostname }})</small></span>
+              </label>
+            {% else %}
+              <span class="text-muted">No assets available.</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Affected Hosted Services</label>
+          <div class="checkbox-grid">
+            {% for svc in all_services %}
+              <label class="checkbox-item">
+                <input type="checkbox" name="service_ids" value="{{ svc.id }}" {% if svc.id in (form_values.service_ids | default([])) %}checked{% endif %}>
+                <span>{{ svc.name }} <small class="text-muted">({{ svc.environment }})</small></span>
+              </label>
+            {% else %}
+              <span class="text-muted">No services available.</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-field full">
+          <button type="submit" class="btn btn-primary" style="width: fit-content;">Submit Incident</button>
+        </div>
+      </form>
+    </div>
+  </details>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Incident Queue ({{ pagination.total }})</h2>
+      <p class="card-subtitle">Track operational incidents from triage to resolution.</p>
+    </div>
+  </div>
+  <form method="get" action="/incidents" class="filter-bar">
+    <div class="form-field filter-search">
+      <label for="q">Search</label>
+      <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Reference, title, description...">
+    </div>
+    <div class="form-field">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All Statuses</option>
+        {% for st in statuses %}
+          <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st | humanize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="severity">Severity</label>
+      <select id="severity" name="severity">
+        <option value="">All Severities</option>
+        {% for sev in severities %}
+          <option value="{{ sev }}" {% if filters.severity == sev %}selected{% endif %}>{{ sev | humanize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="assignee_id">Assignee</label>
+      <select id="assignee_id" name="assignee_id">
+        <option value="">Any Operator</option>
+        {% for op in operators %}
+          <option value="{{ op.id }}" {% if filters.assignee_id == op.id %}selected{% endif %}>{{ op.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="/incidents" class="btn">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ref</th>
+          <th>Title</th>
+          <th>Severity</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Assignee</th>
+          <th>Impacted</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inc in incidents %}
+        <tr>
+          <td class="mono"><a href="/incidents/{{ inc.id }}"><strong>{{ inc.reference }}</strong></a></td>
+          <td><a href="/incidents/{{ inc.id }}"><strong>{{ inc.title }}</strong></a></td>
+          <td>
+            <span class="badge {% if inc.severity == 'critical' %}badge-danger{% elif inc.severity == 'high' %}badge-warning{% elif inc.severity == 'medium' %}badge-info{% else %}badge-neutral{% endif %}">
+              {{ inc.severity | humanize }}
+            </span>
+          </td>
+          <td class="mono">{{ inc.priority | upper }}</td>
+          <td>
+            <span class="badge {% if inc.status in ['resolved', 'closed'] %}badge-success{% elif inc.status == 'open' %}badge-danger{% elif inc.status in ['investigating', 'identified'] %}badge-warning{% else %}badge-info{% endif %}">
+              {{ inc.status | humanize }}
+            </span>
+          </td>
+          <td>{{ inc.assignee.full_name if inc.assignee else 'Unassigned' }}</td>
+          <td class="mono text-muted">{{ inc.assets | length }}A / {{ inc.services | length }}S</td>
+          <td class="mono text-muted">{{ inc.created_at | format_dt(user_tz) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty-state">No incidents found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.total_pages > 1 %}
+  <div class="pagination">
+    <span>Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} incidents)</span>
+    <div class="actions-row">
+      {% if pagination.page > 1 %}
+        <a class="btn btn-sm" href="/incidents?q={{ filters.q }}&status={{ filters.status }}&severity={{ filters.severity }}&page={{ pagination.page - 1 }}">Previous</a>
+      {% endif %}
+      {% if pagination.page < pagination.total_pages %}
+        <a class="btn btn-sm" href="/incidents?q={{ filters.q }}&status={{ filters.status }}&severity={{ filters.severity }}&page={{ pagination.page + 1 }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -9,15 +9,19 @@ from app.config import get_settings
 
 _DEFAULT_CSP = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline'; "
+    "script-src 'self'; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data:; "
+    "font-src 'self'; "
+    "connect-src 'self'; "
+    "base-uri 'self'; "
+    "form-action 'self'; "
     "frame-ancestors 'self'"
 )
 
 
 class SecurityHeadersMiddleware:
-    """Attach safe default security headers to every HTTP response (pure ASGI)."""
+    """Attach hardened security headers to every HTTP response (pure ASGI)."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

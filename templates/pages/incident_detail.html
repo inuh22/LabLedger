@@ -1,0 +1,192 @@
+{% extends "layouts/base.html" %}
+{% block topbar_actions %}
+  <a href="/incidents" class="btn btn-sm">All Incidents</a>
+  {% if can('incidents:manage') %}
+    <form method="post" action="/incidents/{{ incident.id }}/delete" class="inline-form" data-confirm="Delete incident {{ incident.reference }}?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+    </form>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid-sidebar-detail">
+  <div style="display: flex; flex-direction: column; gap: 18px;">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ incident.reference }} — {{ incident.title }}</h2>
+          <p class="card-subtitle">
+            Reported by {{ incident.reporter.full_name if incident.reporter else 'System' }}
+            on <span class="mono">{{ incident.created_at | format_dt(user_tz) }}</span>
+          </p>
+        </div>
+        <div class="actions-row">
+          <span class="badge {% if incident.severity == 'critical' %}badge-danger{% elif incident.severity == 'high' %}badge-warning{% elif incident.severity == 'medium' %}badge-info{% else %}badge-neutral{% endif %}">{{ incident.severity | humanize }}</span>
+          <span class="badge badge-neutral">{{ incident.priority | upper }}</span>
+          <span class="badge {% if incident.status in ['resolved', 'closed'] %}badge-success{% elif incident.status == 'open' %}badge-danger{% else %}badge-warning{% endif %}">{{ incident.status | humanize }}</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="timeline-body" style="margin-bottom: 16px;">{{ incident.description }}</div>
+        {% if incident.resolution_summary %}
+          <div class="alert alert-success" style="flex-direction: column; align-items: flex-start;">
+            <strong>Resolution Summary</strong>
+            <div class="timeline-body">{{ incident.resolution_summary }}</div>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Timeline &amp; Comments ({{ incident.comments | length }})</h2>
+      </div>
+      <div class="card-body">
+        <div class="timeline" style="margin-bottom: 18px;">
+          {% for c in incident.comments %}
+          <article class="timeline-item">
+            <div class="timeline-head">
+              <div>
+                <strong>{{ c.author.full_name if c.author else 'System' }}</strong>
+                <span class="badge {% if c.comment_type == 'resolution' %}badge-success{% elif c.comment_type == 'comment' %}badge-accent{% else %}badge-neutral{% endif %}" style="margin-left: 6px;">
+                  {{ c.comment_type | humanize }}
+                </span>
+              </div>
+              <span class="mono">{{ c.created_at | format_dt(user_tz) }}</span>
+            </div>
+            <div class="timeline-body">{{ c.body }}</div>
+          </article>
+          {% else %}
+          <p class="text-muted" style="margin: 0;">No comments or timeline updates yet.</p>
+          {% endfor %}
+        </div>
+
+        {% if can('incidents:comment') %}
+        <form method="post" action="/incidents/{{ incident.id }}/comments" class="form-grid" style="grid-template-columns: 1fr;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="form-field">
+            <label for="comment_body">Add Update / Comment</label>
+            <textarea id="comment_body" name="body" required maxlength="4000" placeholder="Post diagnostic findings, mitigation steps, or stakeholder updates..."></textarea>
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">Post Comment</button>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 18px;">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Impact &amp; Metadata</h2></div>
+      <div class="card-body">
+        <dl class="kv-list">
+          <dt>Assignee</dt><dd>{{ incident.assignee.full_name if incident.assignee else 'Unassigned' }}</dd>
+          <dt>Started</dt><dd class="mono">{{ incident.started_at | format_dt(user_tz) }}</dd>
+          <dt>Resolved</dt><dd class="mono">{{ incident.resolved_at | format_dt(user_tz) }}</dd>
+          <dt>Closed</dt><dd class="mono">{{ incident.closed_at | format_dt(user_tz) }}</dd>
+        </dl>
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 14px 0;">
+        <div class="nav-label" style="padding-left: 0;">Affected Assets ({{ incident.assets | length }})</div>
+        {% if incident.assets %}
+          <ul class="nav-list" style="margin-bottom: 12px;">
+            {% for a in incident.assets %}
+              <li><a class="nav-link" href="/assets/{{ a.id }}"><span>{{ a.name }}</span><span class="mono text-muted">{{ a.hostname }}</span></a></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted" style="margin: 0 0 12px;">None linked.</p>
+        {% endif %}
+        <div class="nav-label" style="padding-left: 0;">Affected Services ({{ incident.services | length }})</div>
+        {% if incident.services %}
+          <ul class="nav-list">
+            {% for s in incident.services %}
+              <li><a class="nav-link" href="/services/{{ s.id }}"><span>{{ s.name }}</span><span class="badge badge-neutral">{{ s.environment }}</span></a></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted" style="margin: 0;">None linked.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    {% if can('incidents:manage') %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Triage &amp; Resolution</h2></div>
+      <div class="card-body">
+        <form method="post" action="/incidents/{{ incident.id }}/update" class="form-grid" style="grid-template-columns: 1fr;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="form-field">
+            <label for="u_title">Title</label>
+            <input id="u_title" name="title" type="text" required maxlength="200" value="{{ incident.title }}">
+          </div>
+          <div class="form-field">
+            <label for="u_status">Status</label>
+            <select id="u_status" name="status">
+              {% for st in statuses %}
+                <option value="{{ st }}" {% if incident.status == st %}selected{% endif %}>{{ st | humanize }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="u_assignee">Assign Operator</label>
+            <select id="u_assignee" name="assignee_id">
+              <option value="">Unassigned</option>
+              {% for op in operators %}
+                <option value="{{ op.id }}" {% if incident.assignee_id == op.id %}selected{% endif %}>{{ op.full_name }} (@{{ op.username }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="u_sev">Severity</label>
+              <select id="u_sev" name="severity">
+                {% for sev in severities %}
+                  <option value="{{ sev }}" {% if incident.severity == sev %}selected{% endif %}>{{ sev | humanize }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="u_pri">Priority</label>
+              <select id="u_pri" name="priority">
+                {% for pri in priorities %}
+                  <option value="{{ pri }}" {% if incident.priority == pri %}selected{% endif %}>{{ pri | upper }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="u_res">Resolution Summary</label>
+            <textarea id="u_res" name="resolution_summary" placeholder="Root cause and fix details...">{{ incident.resolution_summary | default('', true) }}</textarea>
+          </div>
+          <div class="form-field">
+            <label>Affected Assets</label>
+            <div class="checkbox-grid" style="max-height: 140px;">
+              {% for asset in all_assets %}
+                <label class="checkbox-item">
+                  <input type="checkbox" name="asset_ids" value="{{ asset.id }}" {% if asset.id in selected_asset_ids %}checked{% endif %}>
+                  <span>{{ asset.name }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="form-field">
+            <label>Affected Services</label>
+            <div class="checkbox-grid" style="max-height: 140px;">
+              {% for svc in all_services %}
+                <label class="checkbox-item">
+                  <input type="checkbox" name="service_ids" value="{{ svc.id }}" {% if svc.id in selected_service_ids %}checked{% endif %}>
+                  <span>{{ svc.name }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Update Incident</button>
+        </form>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

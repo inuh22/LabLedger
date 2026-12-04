@@ -1,0 +1,151 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+<section class="card">
+  <details class="panel-toggle" {% if show_create or form_error %}open{% endif %}>
+    <summary class="card-header">
+      <div>
+        <h2 class="card-title">Create User Account</h2>
+        <p class="card-subtitle">Provision a new Administrator, Operator, or Viewer account.</p>
+      </div>
+      <span class="btn btn-sm btn-primary">+ New User</span>
+    </summary>
+    <div class="card-body">
+      {% if form_error %}
+        <div class="alert alert-error" style="margin-bottom: 14px;">{{ form_error }}</div>
+      {% endif %}
+      <form method="post" action="/users" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-field">
+          <label for="u_full_name">Full Name</label>
+          <input id="u_full_name" name="full_name" type="text" required maxlength="120" value="{{ form_values.full_name | default('') }}">
+        </div>
+        <div class="form-field">
+          <label for="u_username">Username</label>
+          <input id="u_username" name="username" type="text" required minlength="3" maxlength="64" value="{{ form_values.username | default('') }}">
+        </div>
+        <div class="form-field">
+          <label for="u_email">Email</label>
+          <input id="u_email" name="email" type="email" required maxlength="255" value="{{ form_values.email | default('') }}">
+        </div>
+        <div class="form-field">
+          <label for="u_role">Role</label>
+          <select id="u_role" name="role">
+            <option value="viewer" {% if (form_values.role | default('viewer')) == 'viewer' %}selected{% endif %}>Viewer (Read-Only + Report Incidents)</option>
+            <option value="operator" {% if (form_values.role | default('')) == 'operator' %}selected{% endif %}>Operator (Manage Inventory, Incidents &amp; Maintenance)</option>
+            <option value="admin" {% if (form_values.role | default('')) == 'admin' %}selected{% endif %}>Administrator (Full System Access)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="u_password">Initial Password</label>
+          <input id="u_password" name="password" type="password" required minlength="12" placeholder="At least 12 characters">
+        </div>
+        <div class="form-field" style="justify-content: flex-end;">
+          <label class="checkbox-item">
+            <input type="checkbox" name="is_active" value="true" checked>
+            Account Active
+          </label>
+        </div>
+        <div class="form-field full">
+          <button type="submit" class="btn btn-primary" style="width: fit-content;">Create User</button>
+        </div>
+      </form>
+    </div>
+  </details>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Users &amp; Roles ({{ pagination.total }})</h2>
+      <p class="card-subtitle">Manage access roles and account lifecycle.</p>
+    </div>
+  </div>
+  <form method="get" action="/users" class="filter-bar">
+    <div class="form-field filter-search">
+      <label for="q">Search</label>
+      <input id="q" name="q" type="search" value="{{ filters.q | default('') }}" placeholder="Username, email, or name...">
+    </div>
+    <div class="form-field">
+      <label for="role">Role</label>
+      <select id="role" name="role">
+        <option value="">All Roles</option>
+        <option value="admin" {% if filters.role == 'admin' %}selected{% endif %}>Administrator</option>
+        <option value="operator" {% if filters.role == 'operator' %}selected{% endif %}>Operator</option>
+        <option value="viewer" {% if filters.role == 'viewer' %}selected{% endif %}>Viewer</option>
+      </select>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="/users" class="btn">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Last Login</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in users %}
+        <tr>
+          <td>
+            <strong>{{ user.full_name }}</strong>
+            <div class="mono text-muted">@{{ user.username }}</div>
+          </td>
+          <td>{{ user.email }}</td>
+          <td>
+            <span class="badge {% if user.role == 'admin' %}badge-accent{% elif user.role == 'operator' %}badge-info{% else %}badge-neutral{% endif %}">
+              {{ user.role | humanize }}
+            </span>
+          </td>
+          <td>
+            {% if user.is_active %}
+              <span class="badge badge-success">Active</span>
+            {% else %}
+              <span class="badge badge-danger">Disabled</span>
+            {% endif %}
+          </td>
+          <td class="mono text-muted">{{ user.last_login_at | format_dt(user_tz) }}</td>
+          <td class="text-right">
+            <div class="actions-row" style="justify-content: flex-end;">
+              <a href="/users/{{ user.id }}/edit" class="btn btn-sm">Edit</a>
+              {% if user.id != current_user.id %}
+              <form method="post" action="/users/{{ user.id }}/delete" class="inline-form" data-confirm="Delete user '{{ user.username }}'? This cannot be undone.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-state">No users matched your filter criteria.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.total_pages > 1 %}
+  <div class="pagination">
+    <span>Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} users)</span>
+    <div class="actions-row">
+      {% if pagination.page > 1 %}
+        <a class="btn btn-sm" href="/users?q={{ filters.q }}&role={{ filters.role }}&page={{ pagination.page - 1 }}">Previous</a>
+      {% endif %}
+      {% if pagination.page < pagination.total_pages %}
+        <a class="btn btn-sm" href="/users?q={{ filters.q }}&role={{ filters.role }}&page={{ pagination.page + 1 }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "layouts/base.html" %}
+{% block content %}
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Edit Service — {{ service.name }}</h2>
+    <a href="/services/{{ service.id }}" class="btn btn-sm">Back</a>
+  </div>
+  <div class="card-body">
+    {% if form_error %}
+      <div class="alert alert-error" style="margin-bottom: 14px;">{{ form_error }}</div>
+    {% endif %}
+    <form method="post" action="/services/{{ service.id }}/edit" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-field">
+        <label for="name">Service Name</label>
+        <input id="name" name="name" type="text" required maxlength="120" value="{{ service.name }}">
+      </div>
+      <div class="form-field">
+        <label for="url">Service URL</label>
+        <input id="url" name="url" type="url" maxlength="255" value="{{ service.url | default('', true) }}">
+      </div>
+      <div class="form-field">
+        <label for="environment">Environment</label>
+        <select id="environment" name="environment">
+          {% for env in environments %}
+            <option value="{{ env }}" {% if service.environment == env %}selected{% endif %}>{{ env | humanize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          {% for st in statuses %}
+            <option value="{{ st }}" {% if service.status == st %}selected{% endif %}>{{ st | humanize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="owner_id">Service Owner</label>
+        <select id="owner_id" name="owner_id">
+          <option value="">Unassigned</option>
+          {% for op in operators %}
+            <option value="{{ op.id }}" {% if service.owner_id == op.id %}selected{% endif %}>{{ op.full_name }} (@{{ op.username }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field full">
+        <label for="description">Description</label>
+        <textarea id="description" name="description">{{ service.description | default('', true) }}</textarea>
+      </div>
+      <div class="form-field">
+        <label>Hosted On Infrastructure Assets</label>
+        <div class="checkbox-grid">
+          {% for asset in all_assets %}
+            <label class="checkbox-item">
+              <input type="checkbox" name="asset_ids" value="{{ asset.id }}" {% if asset.id in selected_asset_ids %}checked{% endif %}>
+              <span>{{ asset.name }} <small class="mono text-muted">({{ asset.hostname }})</small></span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Upstream Service Dependencies</label>
+        <div class="checkbox-grid">
+          {% for dep in all_services %}
+            <label class="checkbox-item">
+              <input type="checkbox" name="dependency_ids" value="{{ dep.id }}" {% if dep.id in selected_dep_ids %}checked{% endif %}>
+              <span>{{ dep.name }} <small class="text-muted">({{ dep.environment }})</small></span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-field full actions-row">
+        <button type="submit" class="btn btn-primary">Save Service</button>
+        <a href="/services/{{ service.id }}" class="btn">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

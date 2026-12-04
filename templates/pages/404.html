@@ -1,88 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111014">
-  <title>404 — Page Not Found</title>
-  <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+  <title>404 Not Found — LabLedger</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
 </head>
 <body>
-  {% set quips = [
-    "This page went out for coffee and never came back.",
-    "It worked on localhost. Probably.",
-    "You found a secret page! Just kidding, it doesn't exist.",
-    "Even the database doesn't know what you're looking for.",
-    "404: Page not found. Neither is my motivation.",
-    "This route was deprecated before it was written.",
-    "Nothing here. Just vibes and an HTTP status code.",
-    "Have you tried turning the URL off and on again?",
-    "The page you're looking for is in another castle.",
-    "Looked everywhere. Checked under the couch. Still not found.",
-    "Plot twist: the real page was the 404s we made along the way.",
-    "HELLO, WORLD! (Just not at this URL.)",
-    "Fear not! I have entered the chat. The page has not.",
-    "You called? I was compiling my thoughts.",
-    "Welcome, human. Your page appears to be missing.",
-    "No page? No problem. Questionable decisions? Plenty.",
-    "It works on my machine. Welcome to yours.",
-    "Have you tried turning your expectations off and on again?",
-    "Another day, another abstraction problem.",
-    "Welcome to the part of the codebase nobody understands.",
-    "I see you've chosen the path of maximum yak shaving.",
-    "Your request has been blessed by the Stack Overflow gods.",
-    "Keep calm and blame the dependency.",
-    "There are no bugs here. Only undocumented features.",
-    "The tests passed. We don't know why.",
-    "Somewhere, a senior developer just sighed.",
-    "Congratulations! You've created a problem future-you will inherit.",
-    "Writing code is easy. Understanding your own code is the DLC.",
-    "I would explain the architecture, but it doesn't exist yet.",
-    "Indentation is important. Unlike my life choices.",
-    "import sanity  # ModuleNotFoundError",
-    "Python says hi. It also says your URL is wrong.",
-    "One more package should fix everything. Probably.",
-    "pip install confidence",
-    "RuntimeError: motivation not found.",
-    "It's not spaghetti code if you call it a framework.",
-    "We're not reinventing the wheel. We're making it incompatible.",
-    "sudo make me a sandwich.",
-    "Have you checked the logs? Of course you haven't.",
-    "The terminal is just a text-based cry for help.",
-    "Permission denied. Emotionally and technically.",
-    "Everything is a file. Except this page.",
-    "May your uptime be high and your disk usage low.",
-    "rm -rf bad_decisions/",
-    "The system is stable. The administrator is not.",
-    "Your browser called. It wants better URL choices.",
-    "Creating solutions to problems we invented ourselves.",
-    "Welcome back. Your technical debt missed you.",
-    "The code is temporary. The bugs are eternal.",
-    "Your future self would like a word.",
-    "Everything is fine. This is a controlled disaster.",
-    "The deadline is approaching. I can hear it breathing.",
-    "You are doing great. The Git history disagrees.",
-    "Remember to commit before your confidence disappears.",
-    "Somewhere, a computer is running this code in production.",
-    "Welcome. The README is lying, but in a helpful way.",
-    "Have fun! And remember: nobody knows what they're doing."
-  ] %}
-  <div class="shell">
-    <main id="main-content">
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="status-pill">
-            <span class="pulse" aria-hidden="true"></span>
-            <span>HTTP 404 · Not Found</span>
-          </p>
-          <h1>Page <em>not found.</em></h1>
-          <p class="lead">{{ quips | random }}</p>
-          <div class="actions">
-            <a class="button" href="/">← Back Home</a>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
+  <main class="auth-shell">
+    <section class="auth-card" style="text-align: center;">
+      <h1 style="margin: 0;">404 — Not Found</h1>
+      <p class="text-muted">The requested page or resource could not be located.</p>
+      <a href="/" class="btn btn-primary">Back to Dashboard</a>
+    </section>
+  </main>
 </body>
 </html>
