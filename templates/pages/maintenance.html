@@ -156,5 +156,19 @@
       </tbody>
     </table>
   </div>
+
+  {% if pagination.total_pages > 1 %}
+  <div class="pagination">
+    <span>Page {{ pagination.page }} of {{ pagination.total_pages }} ({{ pagination.total }} windows)</span>
+    <div class="actions-row">
+      {% if pagination.page > 1 %}
+        <a class="btn btn-sm" href="/maintenance?q={{ filters.q }}&status={{ filters.status }}&page={{ pagination.page - 1 }}">Previous</a>
+      {% endif %}
+      {% if pagination.page < pagination.total_pages %}
+        <a class="btn btn-sm" href="/maintenance?q={{ filters.q }}&status={{ filters.status }}&page={{ pagination.page + 1 }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

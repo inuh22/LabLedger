@@ -118,6 +118,10 @@
         <form method="post" action="/incidents/{{ incident.id }}/update" class="form-grid" style="grid-template-columns: 1fr;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <div class="form-field">
+            <label for="u_title">Title</label>
+            <input id="u_title" name="title" type="text" required maxlength="200" value="{{ incident.title }}">
+          </div>
+          <div class="form-field">
             <label for="u_status">Status</label>
             <select id="u_status" name="status">
               {% for st in statuses %}
